@@ -2,7 +2,6 @@
 *.zip
 
 # 本地工具与临时目录
-adb/
 .screenshots/
 .trae-html-share-packages/
 
