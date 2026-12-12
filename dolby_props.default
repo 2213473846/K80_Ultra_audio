@@ -1,0 +1,92 @@
+# ============================================================
+# Dolby 属性配置文件 — WebUI 可修改，重启后保留
+# 此为默认值文件（只读），运行时复制为 dolby_props.conf
+# 格式: key=value  (# 开头为注释)
+# ============================================================
+#
+# 修改方式:
+#   1. WebUI: 打开"Dolby 属性"标签页直接编辑（推荐）
+#   2. ADB:   adb shell su -c "sh /data/adb/modules/REDMI_K80_Ultra_audio/webroot/backend.sh set_prop <简写> <值>"
+#   3. 手动:  编辑本文件后执行 apply_props 命令应用
+#
+# 简写支持（WebUI 和 set_prop 命令）:
+#   bass.boost                        → persist.vendor.dolby.bass.boost
+#   dialog.enhancer.amount            → persist.vendor.dolby.dialog.enhancer.amount
+#   spectral.enable                   → persist.vendor.dolby.spectral.enable
+#   ...（所有 persist.vendor.dolby.* 属性都支持简写）
+#
+# 属性优先级:
+#   persist.vendor.dolby.* 属性 > XML 配置文件
+#   即: 属性设置后会覆盖 dax-default.xml 中的同名配置
+#
+# 应用流程:
+#   修改属性 → 立即生效（resetprop 实时应用）
+#            → 同时写入 dolby_props.conf（持久化）
+#            → 重启手机后 service.sh 读取 conf 恢复用户设置
+# ============================================================
+
+
+# ────────────────────────────────────────────────────────────
+# 人声增强 (Dialog Enhancer)
+# ────────────────────────────────────────────────────────────
+# 作用: 提升中频人声清晰度，让对话更突出
+# 场景: 听播客、有声书、视频通话、电影对话
+# enable: 0=关闭  1=开启
+# amount: 0~12  (0=无效果, 12=最强, 推荐 3~6)
+persist.vendor.dolby.dialog.enhancer.enable=1
+persist.vendor.dolby.dialog.enhancer.amount=5
+
+
+# ────────────────────────────────────────────────────────────
+# 高频延伸 (Spectral 频谱增强)
+# ────────────────────────────────────────────────────────────
+# 作用: 提升高频细节和空气感，让声音更通透
+# 场景: 听古典乐、女声、器乐独奏
+# enable: 0=关闭  1=开启
+# boost:  0~12  (0=无效果, 12=最强, 推荐 3~6, 过高会刺耳)
+persist.vendor.dolby.spectral.enable=1
+persist.vendor.dolby.spectral.boost=5
+
+
+# ────────────────────────────────────────────────────────────
+# 低音增强 (Bass Enhancer)
+# ────────────────────────────────────────────────────────────
+# 作用: 增强低频量感和冲击力
+# 场景: 听电子乐、嘻哈、电影爆破场景
+# 注意: 此属性只有 boost 值（无 enable），0=关闭
+# boost: 0~200  (0=关闭防过载, 50~100=适中, 200=最强易失真)
+# 说明: XML 中有独立的 bass-enhancer-enable 开关，由 WebUI 音效参数页控制
+persist.vendor.dolby.bass.boost=0
+
+
+# ────────────────────────────────────────────────────────────
+# 虚拟器 (Virtualizer 空间感)
+# ────────────────────────────────────────────────────────────
+# 作用: 模拟环绕立体声，扩展声场宽度
+# 场景: 用耳机听音乐、看电影（扬声器效果不明显）
+# enable: 0=关闭  1=开启
+# amount: 0~12  (0=无效果, 12=最强, 推荐 2~4, 过高声场不自然)
+persist.vendor.dolby.virtualizer.enable=0
+persist.vendor.dolby.virtualizer.amount=0
+
+
+# ────────────────────────────────────────────────────────────
+# 响度均衡 (Volume Leveler)
+# ────────────────────────────────────────────────────────────
+# 作用: 自动调节音量，让安静部分更响、响亮部分更柔和
+# 场景: 夜间听音乐、看视频（避免突然变大声）
+# 注意: 默认关闭，因为会影响动态范围，导致音乐缺乏冲击力
+# enable: 0=关闭  1=开启
+# amount: 0~12  (0=无效果, 12=最强压缩)
+persist.vendor.dolby.volume.leveler.enable=0
+persist.vendor.dolby.volume.leveler.amount=0
+
+
+# ============================================================
+# 以下属性由 service.sh 固定设置，不在配置文件中管理:
+#   persist.vendor.dolby.global.enable       = 1  (Dolby 总开关)
+#   persist.vendor.audio.low_power           = false (关闭低功耗限制)
+#   persist.vendor.audio_hal.low_power       = false (关闭 HAL 低功耗)
+#
+# 如需修改这些属性，可通过 WebUI 的"Dolby 属性"标签页添加自定义属性
+# ============================================================

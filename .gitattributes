@@ -1,0 +1,8 @@
+# 统一使用 LF，避免 shell 脚本与 XML 在 Windows 检出后出现 CRLF
+* text=auto eol=lf
+
+# 二进制文件
+*.zip binary
+*.png binary
+*.jpg binary
+*.jpeg binary

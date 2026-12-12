@@ -1,0 +1,4 @@
+# REDMI K80 Ultra 音质优化 by 菜徐鸡7
+# dali-v7.0
+ro.audio.k80ultra.tuning=dali_v7.0
+ro.audio.k80ultra.author=菜徐鸡7

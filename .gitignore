@@ -1,0 +1,11 @@
+# 构建产物
+*.zip
+
+# 本地工具与临时目录
+adb/
+.screenshots/
+.trae-html-share-packages/
+
+# 临时文件
+*.tmp
+*.log

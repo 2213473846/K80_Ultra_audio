@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>K80 Ultra EQ 调音 V7.0</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="theme.css">
+</head>
+<body>
+    <div class="app">
+        <header class="header">
+            <div class="title">
+                <h1 id="deviceTitle">识别机型中…</h1>
+                <p>EQ 调音控制台</p>
+            </div>
+            <div class="status-badge" id="statusBadge">加载中</div>
+            <button class="theme-toggle" id="themeToggleBtn">液态玻璃</button>
+        </header>
+
+        <!-- EQ 类型切换 -->
+        <section class="eq-tabs eq-tabs-scroll">
+            <button class="tab-btn" data-type="tutorial">使用教程</button>
+            <button class="tab-btn active" data-type="transfer">导入导出</button>
+            <button class="tab-btn" data-type="geq">图形均衡器</button>
+            <button class="tab-btn" data-type="ao">音频优化器</button>
+            <button class="tab-btn" data-type="ieq">IEQ</button>
+            <button class="tab-btn" data-type="effects">音效参数</button>
+            <button class="tab-btn" data-type="props">Dolby 属性</button>
+            <button class="tab-btn" data-type="advanced">高级调音</button>
+            </section>
+
+        <!-- ============ EQ 调音内容（IEQ/GEQ/AO 共用） ============ -->
+        <div id="eqContent" style="display:none;">
+            <!-- 当前类型信息 -->
+            <section class="eq-info">
+                <div class="info-item">
+                    <span class="info-key">类型:</span>
+                    <span class="info-val" id="eqTypeName">IEQ Balanced</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-key">范围:</span>
+                    <span class="info-val" id="eqRange">-300 ~ +300</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-key">单位:</span>
+                    <span class="info-val" id="eqUnit">target</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-key">说明:</span>
+                    <span class="info-val" id="eqDesc">智能均衡器 balanced 预设目标曲线</span>
+                </div>
+            </section>
+
+            <!-- 预设按钮 -->
+            <section class="presets">
+                <h2>预设</h2>
+                <div class="preset-grid">
+                    <button class="preset-btn" data-preset="flat">平直</button>
+                    <button class="preset-btn" data-preset="bass">低音+</button>
+                    <button class="preset-btn" data-preset="treble">高音+</button>
+                    <button class="preset-btn" data-preset="vshape">V 型</button>
+                    <button class="preset-btn" data-preset="vocal">人声</button>
+                    <button class="preset-btn" data-preset="rock">摇滚</button>
+                    <button class="preset-btn" data-preset="pop">流行</button>
+                    <button class="preset-btn" data-preset="warm">暖声</button>
+                </div>
+            </section>
+
+            <!-- IEQ preset 子选择器（仅 IEQ 类型时显示） -->
+            <section class="ieq-presets" id="ieqPresets" style="display:none;">
+                <h2>IEQ Preset <span class="range-label" id="ieqPresetName">Balanced</span></h2>
+                <div class="preset-grid">
+                    <button class="ieq-preset-btn" data-preset-id="1">Detailed</button>
+                    <button class="ieq-preset-btn active" data-preset-id="2">Balanced</button>
+                    <button class="ieq-preset-btn" data-preset-id="3">Warm</button>
+                </div>
+            </section>
+
+            <!-- 频段滑块（水平布局，可垂直滚动） -->
+            <section class="eq-bands">
+                <h2>频段调节 <span class="range-label" id="rangeLabel">(-300 ~ +300)</span></h2>
+                <div class="bands-list" id="bandsList">
+                    <!-- 滑块由 JS 动态生成 -->
+                </div>
+            </section>
+
+            <!-- 频率响应曲线 -->
+            <section class="curve-section">
+                <h2>频率响应曲线</h2>
+                <canvas id="curveCanvas" width="800" height="180"></canvas>
+            </section>
+        </div>
+
+        <!-- ============ 音效参数内容 ============ -->
+        <div id="effectsContent" style="display:none;">
+            <!-- 音效预设 -->
+            <section class="effect-card">
+                <h2>音效预设</h2>
+                <div class="effect-status">
+                    <span>当前预设:</span>
+                    <span class="status-tag" id="modeStatusTag">查询中</span>
+                </div>
+                <div class="effect-actions">
+                    <button class="action-btn" data-mode="0">原声</button>
+                    <button class="action-btn" data-mode="1">低音增强</button>
+                    <button class="action-btn" data-mode="2">3D环绕</button>
+                    <button class="action-btn" data-mode="3">人声</button>
+                    <button class="action-btn" data-mode="4">自定义音效</button>
+                </div>
+                <p class="effect-tip">写入 persist.sys.audio.supereffect.type（0=原声 1=低音增强 2=3D环绕 3=人声 4=自定义音效），重启音频服务后生效。切换后系统「音质音效」页的选中项会同步。</p>
+            </section>
+
+            <!-- IEQ 开关 -->
+            <section class="effect-card">
+                <h2>IEQ 智能均衡器开关</h2>
+                <div class="effect-status">
+                    <span>当前状态:</span>
+                    <span class="status-tag" id="ieqStatusTag">查询中</span>
+                    <span class="status-detail" id="ieqStatusDetail"></span>
+                </div>
+                <div class="effect-actions">
+                    <button class="action-btn success" id="ieqEnableBtn">启用 IEQ</button>
+                    <button class="action-btn warning" id="ieqDisableBtn">禁用 IEQ</button>
+                </div>
+                <p class="effect-tip">提示: IEQ 默认禁用，需启用后 IEQ 调音才生效</p>
+            </section>
+
+            <!-- Bass Enhancer -->
+            <section class="effect-card">
+                <h2>Bass Enhancer 低音增强</h2>
+                <div class="effect-status">
+                    <span>当前状态:</span>
+                    <span class="status-tag" id="bassStatusTag">查询中</span>
+                    <span class="status-detail" id="bassStatusDetail"></span>
+                </div>
+                <div class="effect-control">
+                    <label>Boost 增益: <span id="bassValue">0</span> (0~200)</label>
+                    <input type="range" id="bassSlider" min="0" max="200" value="70" class="effect-slider">
+                </div>
+                <div class="effect-actions">
+                    <button class="action-btn success" id="bassEnableBtn">启用</button>
+                    <button class="action-btn warning" id="bassDisableBtn">禁用</button>
+                    <button class="action-btn primary" id="bassSaveBtn">保存</button>
+                </div>
+            </section>
+
+            <!-- Dialog Enhancer -->
+            <section class="effect-card">
+                <h2>Dialog Enhancer 对话增强</h2>
+                <div class="effect-status">
+                    <span>当前状态:</span>
+                    <span class="status-tag" id="dialogStatusTag">查询中</span>
+                    <span class="status-detail" id="dialogStatusDetail"></span>
+                </div>
+                <div class="effect-control">
+                    <label>Amount 强度: <span id="dialogValue">0</span> (0~12)</label>
+                    <input type="range" id="dialogSlider" min="0" max="12" value="6" class="effect-slider">
+                </div>
+                <div class="effect-actions">
+                    <button class="action-btn success" id="dialogEnableBtn">启用</button>
+                    <button class="action-btn warning" id="dialogDisableBtn">禁用</button>
+                    <button class="action-btn primary" id="dialogSaveBtn">保存</button>
+                </div>
+            </section>
+
+            <!-- Virtualizer -->
+            <section class="effect-card">
+                <h2>Virtualizer 虚拟器 <span class="effect-badge">重启生效</span></h2>
+                <div class="effect-status">
+                    <span>当前状态:</span>
+                    <span class="status-tag" id="virtualizerStatusTag">查询中</span>
+                    <span class="status-detail" id="virtualizerStatusDetail"></span>
+                </div>
+                <div class="effect-control">
+                    <label>Amount 强度: <span id="virtualizerValue">0</span> (0~12)</label>
+                    <input type="range" id="virtualizerSlider" min="0" max="12" value="2" class="effect-slider">
+                </div>
+                <div class="effect-actions">
+                    <button class="action-btn success" id="virtualizerEnableBtn">启用</button>
+                    <button class="action-btn warning" id="virtualizerDisableBtn">禁用</button>
+                    <button class="action-btn primary" id="virtualizerSaveBtn">保存</button>
+                </div>
+            </section>
+
+            <!-- Spectral -->
+            <section class="effect-card">
+                <h2>Spectral 频谱增强 <span class="effect-badge">重启生效</span></h2>
+                <div class="effect-status">
+                    <span>当前状态:</span>
+                    <span class="status-tag" id="spectralStatusTag">查询中</span>
+                    <span class="status-detail" id="spectralStatusDetail"></span>
+                </div>
+                <div class="effect-control">
+                    <label>Boost 增益: <span id="spectralValue">0</span> (0~12)</label>
+                    <input type="range" id="spectralSlider" min="0" max="12" value="5" class="effect-slider">
+                </div>
+                <div class="effect-actions">
+                    <button class="action-btn success" id="spectralEnableBtn">启用</button>
+                    <button class="action-btn warning" id="spectralDisableBtn">禁用</button>
+                    <button class="action-btn primary" id="spectralSaveBtn">保存</button>
+                </div>
+            </section>
+
+            <!-- Volume Leveler -->
+            <section class="effect-card">
+                <h2>Volume Leveler 音量调节器 <span class="effect-badge">重启生效</span></h2>
+                <div class="effect-status">
+                    <span>当前状态:</span>
+                    <span class="status-tag" id="volumelevelerStatusTag">查询中</span>
+                    <span class="status-detail" id="volumelevelerStatusDetail"></span>
+                </div>
+                <div class="effect-control">
+                    <label>Amount 强度: <span id="volumelevelerValue">0</span> (0~12)</label>
+                    <input type="range" id="volumelevelerSlider" min="0" max="12" value="0" class="effect-slider">
+                </div>
+                <div class="effect-actions">
+                    <button class="action-btn success" id="volumelevelerEnableBtn">启用</button>
+                    <button class="action-btn warning" id="volumelevelerDisableBtn">禁用</button>
+                    <button class="action-btn primary" id="volumelevelerSaveBtn">保存</button>
+                </div>
+            </section>
+
+            <!-- 应用按钮 -->
+            <section class="actions">
+                <button class="action-btn success" id="effectsApplyBtn" style="flex:1;">应用所有更改</button>
+            </section>
+        </div>
+
+        <!-- ============ Dolby 属性管理内容 ============ -->
+        <div id="propsContent" style="display:none;">
+            <!-- 操作栏 -->
+            <section class="props-toolbar">
+                <button class="action-btn primary" id="propsRefreshBtn">刷新属性</button>
+                <button class="action-btn" id="propsApplyAllBtn">应用配置</button>
+                <button class="action-btn warning" id="propsResetConfBtn">重置默认</button>
+            </section>
+
+            <!-- 属性列表 -->
+            <section class="props-list-section">
+                <h2>persist.vendor.dolby.* 属性 <span class="effect-badge">不生效</span></h2>
+                <p class="effect-tip">注意: DAX3 不读取这些属性，写入后不会改变音效，仅作记录。真正生效的参数在图形均衡器 / 音频优化器 / IEQ / 音效参数页。</p>
+                <div class="props-list" id="propsList">
+                    <p style="text-align:center; color:var(--text-secondary); padding:20px;">点击"刷新属性"加载</p>
+                </div>
+            </section>
+
+            <!-- 添加自定义属性 -->
+            <section class="props-add-section">
+                <h2>添加自定义属性</h2>
+                <div class="prop-add-form">
+                    <input type="text" id="newPropKey" placeholder="属性名（如 bass.boost 或完整名）" class="prop-input">
+                    <input type="text" id="newPropValue" placeholder="属性值" class="prop-input">
+                    <button class="action-btn success" id="addPropBtn">添加并保存</button>
+                </div>
+            </section>
+        </div>
+
+        <!-- ============ 高级调音内容 ============ -->
+        <div id="advancedContent" style="display:none;">
+            <!-- 顶部选择器 -->
+            <section class="adv-toolbar">
+                <div class="adv-selector">
+                    <label>Profile</label>
+                    <select id="advProfile" class="adv-select">
+                        <option value="0">0 - Default/Dynamic</option>
+                        <option value="1">1 - Bass/Movie</option>
+                        <option value="2">2 - Loudness/Music</option>
+                        <option value="3">3 - Voice/Game</option>
+                        <option value="4">4 - long_video/Live</option>
+                        <option value="5">5 - short_video/Personal</option>
+                        <option value="6">6 - navigation/System</option>
+                        <option value="7">7 - SpatialAudio</option>
+                    </select>
+                </div>
+                <div class="adv-selector">
+                    <label>Endpoint</label>
+                    <select id="advEndpoint" class="adv-select">
+                        <option value="speaker">speaker</option>
+                        <option value="headphone">headphone</option>
+                        <option value="other">other</option>
+                    </select>
+                </div>
+                <div class="adv-selector">
+                    <label>Tuning</label>
+                    <select id="advTuning" class="adv-select">
+                        <option value="speaker">speaker</option>
+                        <option value="headphone">headphone</option>
+                    </select>
+                </div>
+                <div class="adv-actions">
+                    <button class="action-btn primary" id="advLoadBtn">加载</button>
+                    <button class="action-btn success" id="advApplyBtn">应用</button>
+                </div>
+            </section>
+
+            <!-- 提示 -->
+            <p class="adv-tip">提示: Profile-Endpoint 和 Profile-全局 参数随上方 Profile/Endpoint 选择；Tuning 参数随上方 Tuning 选择。修改后点击对应参数的"保存"按钮，最后点击"应用"重新加载 Dolby 服务。</p>
+
+            <!-- 参数分组容器 -->
+            <div id="advGroups">
+                <p style="text-align:center; color:var(--text-secondary); padding:20px;">点击"加载"读取 XML 参数</p>
+            </div>
+        </div>
+
+        <!-- ============ 使用教程内容 ============ -->
+        <div id="tutorialContent" style="display:none;">
+            <section class="effect-card">
+                <h2>三步上手</h2>
+                <p class="effect-tip">① 先在「导入导出」页点「立即备份」<br>
+                ② 到对应页面小步调整（单次改动控制在 ±3 以内）<br>
+                ③ 点「应用」→ <b>重启手机</b> → 再听；不满意用「还原最近备份」回退</p>
+                <p class="effect-tip"><b>为什么改完没变化？</b><br>
+                所有页面都只写 XML。杜比的参数库 dax_sqlite3.db 只在开机时由 XML 生成，点「应用」只是重挂载 + 重启音频服务，真正进入 DSP 需要重启设备。</p>
+            </section>
+
+            <section class="effect-card">
+                <h2>图形均衡器 GEQ（±12 dB）</h2>
+                <p class="effect-tip">20 个固定频点，听感最直观。按四组划分：</p>
+                <table class="freq-table">
+                    <thead>
+                        <tr><th style="width:64px;">频点</th><th>作用</th><th style="width:40%;">注意</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr class="group"><td colspan="3">超低频</td></tr>
+                        <tr><td>47 Hz</td><td>下潜与轰鸣感</td><td>手机外放几乎发不出，主要影响耳机/低音炮；提升过多整体发浑</td></tr>
+                        <tr class="group"><td colspan="3">低频</td></tr>
+                        <tr><td>141 Hz</td><td>低频厚度、底鼓力量、贝斯琴体</td><td>与 47 Hz 叠加过多会浑浊</td></tr>
+                        <tr><td>234 Hz</td><td>中低频温暖度</td><td>过多发“闷”</td></tr>
+                        <tr><td>328 Hz</td><td>鼻音区起始</td><td>过多发“瓮”</td></tr>
+                        <tr class="group"><td colspan="3">中频</td></tr>
+                        <tr><td>469 Hz</td><td>男声基音下沿</td><td>人声糊不糊主要看这一段，先查这里</td></tr>
+                        <tr><td>656 Hz</td><td>人声主体与清晰度</td><td>提升增强存在感，过量显“电话音”</td></tr>
+                        <tr><td>844 Hz</td><td>口型、咬字</td><td>影响歌词辨识度</td></tr>
+                        <tr><td>1031 Hz</td><td>人声穿透力、军鼓</td><td>过多显硬</td></tr>
+                        <tr><td>1313 Hz</td><td>人声前倾感</td><td>过多会“冲”</td></tr>
+                        <tr><td>1688 Hz</td><td>唇齿音起始</td><td>与 3000 Hz 联动看</td></tr>
+                        <tr class="group"><td colspan="3">高频</td></tr>
+                        <tr><td>2250 Hz</td><td>明亮度、清晰度关键区</td><td>过多刺耳，先降这里</td></tr>
+                        <tr><td>3000 Hz</td><td>临场感、齿音 s/sh</td><td>齿音重的先降这一段</td></tr>
+                        <tr><td>3750 Hz</td><td>齿音重灾区</td><td>建议保持 0 或负值</td></tr>
+                        <tr><td>4688 Hz</td><td>齿音、镲片</td><td>过多显“呲”</td></tr>
+                        <tr><td>5813 Hz</td><td>空气感起始</td><td>适量提升更通透</td></tr>
+                        <tr><td>7125 Hz</td><td>细节、沙锤</td><td>过多显“沙”</td></tr>
+                        <tr><td>9000 Hz</td><td>空气感、嘶声</td><td>过多显“嘶”</td></tr>
+                        <tr><td>11250 Hz</td><td>高频延伸</td><td>与 9000 Hz 联动</td></tr>
+                        <tr><td>13875 Hz</td><td>通透度</td><td>多数耳机已明显衰减</td></tr>
+                        <tr><td>19688 Hz</td><td>接近设备上限</td><td>多数耳机听不出，可忽略</td></tr>
+                    </tbody>
+                </table>
+                <p class="effect-tip"><b>用法</b>：相邻频点不要同时大幅提升，容易叠出峰值；判断“糊”先看 469 / 656 Hz 是否偏高，判断“刺”先看 2250 / 3000 Hz。</p>
+            </section>
+
+            <section class="effect-card">
+                <h2>音频优化器 AO（±50）</h2>
+                <p class="effect-tip">杜比的自动音色修正，作用在低中频轮廓，与 GEQ 叠加生效。单频点建议不超过 ±10：超过 ±15 再叠加 GEQ，很容易出现掩蔽，表现就是“乐器和人声互相盖住”。<br>
+                整体偏厚闷 → 降低 141~469 Hz 的正值；整体偏薄空 → 适量提升 234~656 Hz。</p>
+            </section>
+
+            <section class="effect-card">
+                <h2>IEQ Balanced（±300）</h2>
+                <p class="effect-tip">目标曲线，决定整体音色走向，幅度远大于前两者。日常用 preset 切换即可：<br>
+                · <b>detailed</b> — 解析优先，适合器乐、古典<br>
+                · <b>balanced</b> — 默认均衡<br>
+                · <b>warm</b> — 人声厚、低频多，适合流行<br>
+                手改时以 ±30 为单位，超过 ±100 会明显改变音色平衡。</p>
+            </section>
+
+            <section class="effect-card">
+                <h2>音效参数页</h2>
+                <p class="effect-tip">
+                <b>音效预设</b>（原声 / 低音增强 / 3D环绕 / 人声 / 自定义）— 写入 persist.sys.audio.supereffect.type，切换即写属性，重启后保持<br>
+                <b>低音增强</b> 0~200，默认 70；外放建议 40~80，超过 120 容易糊<br>
+                <b>对话增强</b> 0~12，外放建议 0~3；过高人声“贴脸”但损失动态<br>
+                <b>虚拟器</b> 只有开关（0=关、非 0=开），加宽声场但降低声像精度<br>
+                <b>频谱增强</b> 0~12，映射到 9k / 11.25k / 13.9k / 19.7kHz，实际增益 = 数值 ÷ 2，最大 +6dB<br>
+                <b>音量调节器</b> 开关，开启会压缩动态：安静段落变响、大动态变平</p>
+            </section>
+
+            <section class="effect-card">
+                <h2>导入导出 / 备份还原</h2>
+                <p class="effect-tip">
+                · <b>导出配置</b>：4 个 XML + 参数配置打包到 /sdcard/Download/k80u_tuning_export.tar.gz，可直接分享<br>
+                · <b>导入配置</b>：选择文件 → 应用，写入后需重启<br>
+                · <b>立即备份</b>：存到模块 backup/ 目录，最多保留最近 5 份<br>
+                · <b>还原最近备份</b>：写回最近一份并重新挂载<br>
+                · 「AO 重置」会先自动备份，再把 9 个 tuning 的 AO 清零</p>
+            </section>
+
+            <section class="effect-card">
+                <h2>Dolby 属性 / 高级调音</h2>
+                <p class="effect-tip"><b>Dolby 属性页不生效</b>：persist.vendor.dolby.* 不在系统的 property_contexts 里，写入会失败，只作记录，可忽略。<br>
+                <b>高级调音</b>：直接查看/改写 XML 节点，改动同样需要重启；不确定含义的节点不要动。</p>
+            </section>
+        </div>
+
+        <!-- ============ 配置导入导出内容 ============ -->
+        <div id="transferContent">
+            <!-- 导入配置 -->
+            <section class="effect-card">
+                <h2>导入调音配置</h2>
+                <p class="effect-tip">第一步: 选择之前导出的调音配置文件，可从微信/QQ 下载目录、文件管理器任意位置选择。</p>
+                <div class="effect-actions">
+                    <button class="action-btn primary" id="importPickBtn" style="flex:1;">选择文件导入</button>
+                </div>
+                <input type="file" id="importFileInput" accept=".tar.gz,.tgz,.gz,.tar,application/gzip,application/x-tar" style="display:none;">
+                <p class="effect-tip">或通过路径导入（适合知道配置文件确切位置、或文件选择器不可用的场景）:</p>
+                <div class="transfer-form">
+                    <label>导入路径:</label>
+                    <input type="text" id="importPathInput" class="transfer-input" value="/sdcard/Download/k80u_tuning_export.tar.gz">
+                </div>
+                <div class="effect-actions">
+                    <button class="action-btn primary" id="importPathBtn" style="flex:1;">按路径导入</button>
+                </div>
+                <p class="effect-tip">第二步: 点击应用使导入的调音写入 XML（音频会短暂中断）。杜比参数库在开机时生成，<b>重启手机后才真正生效</b>。</p>
+                <div class="effect-actions">
+                    <button class="action-btn success" id="importApplyBtn" style="flex:1;" disabled>应用配置</button>
+                </div>
+                <p class="effect-tip">注意: 导入会覆盖当前全部调音设置，请先导入再点击应用。</p>
+            </section>
+
+            <!-- 导出配置 -->
+            <section class="effect-card">
+                <h2>导出调音配置</h2>
+                <p class="effect-tip">将当前全部调音配置打包为一个文件，包含 IEQ/GEQ/AO 均衡器、音效参数、高级调音和 Dolby 属性的所有修改。可用于备份或分享给其他 K80 Ultra 用户。</p>
+                <div class="transfer-form">
+                    <label>导出路径:</label>
+                    <input type="text" id="exportPathInput" class="transfer-input" value="/sdcard/Download/k80u_tuning_export.tar.gz">
+                </div>
+                <div class="effect-actions">
+                    <button class="action-btn primary" id="exportBtn" style="flex:1;">导出配置</button>
+                </div>
+                <p class="effect-tip">提示: 默认导出到「下载」文件夹，可直接用微信/QQ 分享；路径可自行修改（如需多份备份可改成不同文件名）。</p>
+            </section>
+
+            <!-- 备份与还原 -->
+            <section class="effect-card">
+                <h2>备份与还原</h2>
+                <p class="effect-tip">把当前 4 个 Dolby XML 和参数配置保存到模块目录的 backup/ 下，最多保留最近 5 份；「AO 重置」前会自动备份一次。</p>
+                <div class="effect-actions">
+                    <button class="action-btn primary" id="backupNowBtn" style="flex:1;">立即备份</button>
+                    <button class="action-btn warning" id="restoreLatestBtn" style="flex:1;">还原最近备份</button>
+                </div>
+            </section>
+        </div>
+
+        <!-- 操作按钮 -->
+        <section class="actions">
+            <button class="action-btn primary" id="saveBtn">保存</button>
+            <button class="action-btn warning" id="resetBtn">重置</button>
+            <button class="action-btn" id="backupBtn">备份</button>
+            <button class="action-btn" id="restoreBtn">恢复</button>
+            <button class="action-btn success" id="applyBtn">应用</button>
+        </section>
+
+        <!-- 状态信息 -->
+        <section class="info-section">
+            <div class="info-row">
+                <span class="info-label">模块版本:</span>
+                <span class="info-value" id="moduleVersion">-</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">备份状态:</span>
+                <span class="info-value" id="backupStatus">-</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">最后操作:</span>
+                <span class="info-value" id="lastAction">-</span>
+            </div>
+            <div class="info-row">
+                <button class="action-btn" id="retryBtn" style="flex:1; padding:8px;">重新加载</button>
+                <button class="action-btn" id="diagBtn" style="flex:1; padding:8px; margin-left:8px;">诊断</button>
+            </div>
+        </section>
+
+        <!-- 调试输出 -->
+        <section class="debug-section" id="debugSection" style="display:none;">
+            <h2>诊断信息 <button class="action-btn" id="closeDebugBtn" style="float:right; padding:4px 12px; font-size:12px;">关闭</button></h2>
+            <pre id="debugOutput"></pre>
+        </section>
+
+        <!-- 提示信息 -->
+        <div class="toast" id="toast"></div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

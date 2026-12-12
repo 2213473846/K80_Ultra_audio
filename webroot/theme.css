@@ -1,0 +1,136 @@
+/* ============================================================
+   主题：液态玻璃（低饱和深色版）
+   特点：低饱和背景光晕 + 边缘反光玻璃卡片，减少彩色干扰
+   用法：<body class="theme-glass">
+   ============================================================ */
+
+body.theme-glass {
+    --bg-primary: #0a0c11;
+    --bg-secondary: rgba(255, 255, 255, 0.055);
+    --bg-tertiary: rgba(255, 255, 255, 0.09);
+    --border: rgba(255, 255, 255, 0.085);
+    --text-primary: #f4f7fc;
+    --text-secondary: #b8c3d4;
+    --slider-bg: rgba(255, 255, 255, 0.10);
+    --accent: #7fb2ee;
+    /* 纯深底 + 顶部一层单色微光（约 5%），不做彩色 */
+    background:
+        radial-gradient(1200px 520px at 50% -8%, rgba(140, 170, 220, 0.055) 0%, rgba(140, 170, 220, 0) 70%),
+        linear-gradient(180deg, #0d1015 0%, #0a0c11 38%, #08090d 100%);
+    background-attachment: fixed;
+}
+
+/* 顶栏：一层薄玻璃，靠高光边框区分层次 */
+body.theme-glass .header {
+    background: rgba(16, 19, 26, 0.72);
+    backdrop-filter: blur(18px) saturate(120%);
+    -webkit-backdrop-filter: blur(18px) saturate(120%);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04), 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+/* 卡片：深色玻璃 + 上边缘反光 + 下沉阴影（质感主要来自这三层） */
+body.theme-glass .effect-card,
+body.theme-glass .eq-info,
+body.theme-glass .presets,
+body.theme-glass .ieq-presets,
+body.theme-glass .eq-bands,
+body.theme-glass .curve-section,
+body.theme-glass .actions,
+body.theme-glass .props-toolbar,
+body.theme-glass .props-list-section,
+body.theme-glass .props-add-section,
+body.theme-glass .adv-toolbar {
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.018) 42%, rgba(255, 255, 255, 0.010) 100%),
+        rgba(18, 21, 28, 0.40);
+    border: 1px solid rgba(255, 255, 255, 0.085);
+    border-radius: 18px;
+    backdrop-filter: blur(16px) saturate(118%);
+    -webkit-backdrop-filter: blur(16px) saturate(118%);
+    box-shadow:
+        0 14px 34px rgba(0, 0, 0, 0.42),
+        0 2px 6px rgba(0, 0, 0, 0.25),
+        inset 0 1px 0 rgba(255, 255, 255, 0.13),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.28);
+}
+
+/* 标签栏：不再用彩色渐变，改用白色半透明 + 高光，降低视觉噪音 */
+body.theme-glass .tab-btn {
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 999px;
+    color: var(--text-secondary);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+body.theme-glass .tab-btn.active {
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.20), rgba(255, 255, 255, 0.10));
+    border-color: rgba(255, 255, 255, 0.24);
+    color: #ffffff;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.35),
+        0 4px 14px rgba(0, 0, 0, 0.30);
+}
+
+/* 按钮：统一为玻璃块，仅 primary 保留低饱和主色 */
+body.theme-glass .action-btn {
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.04));
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 13px;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.18),
+        0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+body.theme-glass .action-btn.primary {
+    background: linear-gradient(180deg, rgba(127, 178, 238, 0.30), rgba(96, 140, 200, 0.22));
+    border-color: rgba(127, 178, 238, 0.35);
+    color: #eaf3ff;
+}
+
+/* 状态徽章 */
+body.theme-glass .status-badge,
+body.theme-glass .status-tag {
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 999px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+}
+
+/* 输入框 / 下拉 */
+body.theme-glass .transfer-input,
+body.theme-glass input[type="text"],
+body.theme-glass select {
+    background: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 12px;
+    color: var(--text-primary);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+/* 次级文字提亮，保证在透明卡片上可读 */
+body.theme-glass .effect-tip,
+body.theme-glass .range-label {
+    color: #aab6c8;
+}
+
+/* 主题切换按钮 */
+.theme-toggle {
+    margin-left: 8px;
+    padding: 6px 14px;
+    font-size: 12px;
+    color: var(--text-primary);
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    transition: transform 0.15s ease, background 0.2s ease;
+}
+
+.theme-toggle:active {
+    transform: scale(0.95);
+}
